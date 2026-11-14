@@ -1,10 +1,10 @@
 /* Service worker : met l'application en cache pour jouer hors ligne. */
-var CACHE = 'skyjo-v4';
-var FILES = ['./', './index.html', './engine.js', './en-ligne.js', './app.js', './manifest.webmanifest',
+var CACHE = 'skyjo-v5';
+var FILES = ['./', './index.html', './engine.js?v=5', './en-ligne.js?v=5', './app.js?v=5', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE).then(function (c) { return Promise.all(FILES.map(function (u) { return c.add(new Request(u, { cache: 'reload' })); })); }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
@@ -16,7 +16,7 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(e.request.url);
   if (url.origin !== location.origin) return;     // les appels à Supabase (en ligne) ne passent pas par le cache
   e.respondWith(
-    fetch(e.request).then(function (res) {
+    fetch(e.request, { cache: 'no-cache' }).then(function (res) {
       var copy = res.clone();
       caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
       return res;

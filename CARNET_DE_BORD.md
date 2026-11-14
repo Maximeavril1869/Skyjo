@@ -56,3 +56,9 @@ Limites : pas testé avec le vrai Supabase ni sur de vrais appareils.
 ## 2026-11-12 (suite) — Version 4 : suppression des anciens modes
 
 Après validation réelle (2 parties jouées sur appareils), suppression de « on se passe l'appareil » et « face à face » : écran `#duo`, voile, champ du deuxième prénom, `renderDuo`, `?anciens=1`, styles associés. Une partie locale enregistrée dans un ancien mode est ignorée. Le plateau est conservé (utile surtout avec beaucoup d'ordinateurs). Tests : moteur 12/12, solo, en ligne 52 vérifications. Cache `skyjo-v4`.
+
+## 2026-11-14 — Version 5 : en-tête sous la zone floutée d'iOS, cache
+1. Alignement sur 5 Rois v15 (validé sur iPhone 16e) : barre d'état `apple-mobile-web-app-status-bar-style` = `default` ; marge haute 28 (ajoutée, il n'y en avait pas) px sous la zone sûre, pour que le titre sorte de la zone floutée d'iOS (~75 pt).
+2. `APP_VERSION` 5, cache `skyjo-v5`, scripts `?v=5` ; service worker : installation avec `cache: 'reload'` et requêtes `no-cache` (comme 5 Rois).
+3. Le réglage de barre d'état n'est lu qu'à l'installation : supprimer l'icône de l'écran d'accueil puis la rajouter depuis Safari.
+4. Tests : moteur + e2e en ligne (52) + solo OK.

@@ -8,7 +8,7 @@
   var P = { mode: 'solo', bots: 1, level: 2, n1: 'Joueur 1' };
   var G = null, botTimer = null, screen = 'home';
   var BOT_DELAY = window.SKYJO_BOT_DELAY != null ? window.SKYJO_BOT_DELAY : 1000;
-  var EL = window.EnLigne, APP_VERSION = '4', OKEY = 'skyjo_online_v1';
+  var EL = window.EnLigne, APP_VERSION = '5', OKEY = 'skyjo_online_v1';
   var PL = null;       // plateau (affichage seul) : { id, version, watch }
   var ONL = null;      // partie en ligne en cours : { id, me, version, pending[], pushing, status, watch, retry }
 
