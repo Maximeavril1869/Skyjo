@@ -62,3 +62,11 @@ Après validation réelle (2 parties jouées sur appareils), suppression de « o
 2. `APP_VERSION` 5, cache `skyjo-v5`, scripts `?v=5` ; service worker : installation avec `cache: 'reload'` et requêtes `no-cache` (comme 5 Rois).
 3. Le réglage de barre d'état n'est lu qu'à l'installation : supprimer l'icône de l'écran d'accueil puis la rajouter depuis Safari.
 4. Tests : moteur + e2e en ligne (52) + solo OK.
+
+## 2026-11-29 — 6 : nouvelle identité visuelle « Néon » (mode sombre)
+
+- Palette D : fond #12081F, surfaces #231238 / #2E1A4A, bordures #3A2260, texte #F5EEFF, texte secondaire #B9A6D6, accent #FF3EA5.
+- Polices : Avenir Next, titres Arial Rounded MT Bold (polices système d'iOS, aucune police chargée depuis le réseau : l'app reste locale et hors ligne).
+- Couleurs : bloc `:root` de `index.html` (`--sky1`, `--sun`, `--panel`…).
+- Les couleurs de valeur des cartes (`--neg`, `--zero`, `--low`, `--mid`, `--high`) sont conservées : elles portent un sens.
+- Vérifié par captures navigateur (390×844, mode sombre) : aucune erreur de script. Rendu réel sur iPhone / iPad Pro à valider par l'auteur.

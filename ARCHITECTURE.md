@@ -90,3 +90,19 @@ Fournisseur : Supabase (projet « plan-du-jour », table `parties`, accès rése
 | `skyjo_prefs_v1` | mode, nombre d'ordinateurs, niveau, prénoms |
 | `skyjo_online_v1` | partie en ligne → siège de cet appareil |
 | `foyer_session_v1` | session de connexion (partagée entre les jeux) |
+
+## Identité visuelle (6, 2026-11-29)
+
+Palette « Néon » (mode sombre uniquement, iPhone et iPad Pro toujours en sombre).
+
+| Rôle | Valeur |
+|---|---|
+| Fond | #12081F |
+| Surfaces | #231238 / #2E1A4A |
+| Bordures | #3A2260 |
+| Texte | #F5EEFF |
+| Texte secondaire | #B9A6D6 |
+| Accent | #FF3EA5 |
+
+Emplacement : bloc `:root` de `index.html` (`--sky1`, `--sun`, `--panel`…).
+Polices : Avenir Next, titres Arial Rounded MT Bold (système iOS, rien n'est chargé depuis le réseau).

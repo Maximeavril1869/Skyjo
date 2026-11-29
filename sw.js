@@ -1,5 +1,5 @@
 /* Service worker : met l'application en cache pour jouer hors ligne. */
-var CACHE = 'skyjo-v5';
+var CACHE = 'skyjo-v6';
 var FILES = ['./', './index.html', './engine.js?v=5', './en-ligne.js?v=5', './app.js?v=5', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
