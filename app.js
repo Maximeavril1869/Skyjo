@@ -5,10 +5,10 @@
   var KEY = 'skyjo_partie_v1', PKEY = 'skyjo_prefs_v1';
   var BOTS = ['Luna', 'Orion', 'Nova', 'Zéphyr', 'Iris', 'Atlas', 'Mila'];
   var LEVELS = { 1: 'débutant', 2: 'normal', 3: 'fort' };
-  var P = { mode: 'solo', bots: 1, level: 2, n1: 'Joueur 1' };
+  var P = { mode: 'solo', bots: 1, level: 2, n1: 'Joueur 1', ext: 0 };
   var G = null, botTimer = null, screen = 'home';
   var BOT_DELAY = window.SKYJO_BOT_DELAY != null ? window.SKYJO_BOT_DELAY : 1000;
-  var EL = window.EnLigne, APP_VERSION = '6', OKEY = 'skyjo_online_v1';
+  var EL = window.EnLigne, APP_VERSION = '7', OKEY = 'skyjo_online_v1';
   var PL = null;       // plateau (affichage seul) : { id, version, watch }
   var ONL = null;      // partie en ligne en cours : { id, me, version, pending[], pushing, status, watch, retry }
 
@@ -34,6 +34,7 @@
     $('segBots').innerHTML = h;
     $('botsTitle').textContent = P.mode === 'solo' ? 'Adversaires ordinateur (1 à 7)' : 'Joueurs ordinateur en plus (0 à 6)';
     Array.prototype.forEach.call($('segLevel').children, function (b) { b.classList.toggle('on', +b.getAttribute('data-l') === P.level); });
+    Array.prototype.forEach.call($('segExt').children, function (b) { b.classList.toggle('on', +b.getAttribute('data-x') === (P.ext | 0)); });
     $('optLevel').hidden = P.bots === 0;
     $('onlinePanel').hidden = P.mode !== 'online';
     $('btnNew').textContent = P.mode === 'online' ? 'Créer une partie en ligne' : 'Nouvelle partie';
@@ -68,12 +69,14 @@
   }
 
   /* ---------- Cartes ---------- */
-  function vcls(v) { return v <= -1 ? 'neg' : v === 0 ? 'zero' : v <= 4 ? 'low' : v <= 8 ? 'mid' : 'high'; }
+  function lab(v) { return v === E.STAR ? '★' : v; }
+  function vcls(v) { return v === E.STAR ? 'star' : v <= -1 ? 'neg' : v === 0 ? 'zero' : v <= 4 ? 'low' : v <= 8 ? 'mid' : 'high'; }
   function faceHTML(v, extra, attrs) {
-    return '<div class="card ' + vcls(v) + (extra || '') + '"' + (attrs || '') + '><span class="ci">' + v + '</span>' + v + '<span class="ci br">' + v + '</span></div>';
+    return '<div class="card ' + vcls(v) + (extra || '') + '"' + (attrs || '') + '><span class="ci">' + lab(v) + '</span>' + lab(v) + '<span class="ci br">' + lab(v) + '</span></div>';
   }
-  function cellHTML(c, extra, attrs) {
+  function cellHTML(c, extra, attrs, mine) {
     if (c.gone) return '<div class="card gone"></div>';
+    if (!c.up && c.k && mine) return faceHTML(c.v, extra + ' vue', attrs);
     if (!c.up) return '<div class="card back' + extra + '"' + attrs + '></div>';
     return faceHTML(c.v, extra, attrs);
   }
@@ -82,7 +85,7 @@
     G.R.grids[p].forEach(function (c, i) {
       var can = canFn && canFn(c, i);
       var ex = (can ? ' can' : '') + (lastSet && lastSet[i] ? ' last' : '');
-      h += cellHTML(c, ex, can ? ' data-p="' + p + '" data-i="' + i + '"' : '');
+      h += cellHTML(c, ex, can ? ' data-p="' + p + '" data-i="' + i + '"' : '', !mini && p === G.view);
     });
     return h + '</div>';
   }
@@ -97,12 +100,12 @@
   }
   function beginGame(mode, seats) {
     var z = seats.map(function () { return 0; });
-    G = { mode: mode, seats: seats, n: seats.length, totals: z, rounds: [], R: null, nextStarter: -1, view: 0, roundNo: 0, over: false, note: '' };
+    G = { mode: mode, ext: P.ext ? 1 : 0, seats: seats, n: seats.length, totals: z, rounds: [], R: null, nextStarter: -1, view: 0, roundNo: 0, over: false, note: '' };
     newRound();
   }
   function initRoundState() {      // état seulement (sans écran) : rejouable en ligne
     G.roundNo++;
-    var R = E.newRound(G.n);
+    var R = E.newRound(G.n, null, !!G.ext);
     R.counted = false;
     G.R = R; G.view = 0; G.note = '';
     G.seats.forEach(function (s, p) {
@@ -162,6 +165,7 @@
     if (!R) return false;
     switch (a.t) {
       case 'init': ok = R.phase === 'init' && E.initFlip(R, a.p, a.i); if (ok) G.note = ''; return ok;
+      case 'look': return E.peek(R, a.p, a.i);
       case 'deck': return R.phase === 'draw' && R.turn === a.p && E.drawDeck(R);
       case 'take': return R.phase === 'draw' && R.turn === a.p && E.takeDiscard(R);
       case 'place': ok = R.phase === 'place' && R.turn === a.p && E.place(R, a.i); if (ok) G.note = describe(R.prevEvents); return ok;
@@ -186,16 +190,17 @@
     if (ONL) { ONL.pending.push(a); flush(); }
     return true;
   }
+  function un(v) { return v === E.STAR ? 'une Étoile' : 'un ' + v; }
   function describe(evs) {
     if (!evs || !evs.length) return '';
     var parts = [], who = name(evs[0].p);
     evs.forEach(function (e) {
-      if (e.act === 'take') parts.push('a pris le ' + e.v + ' de la défausse');
-      else if (e.act === 'draw') parts.push('a pioché un ' + e.v);
-      else if (e.act === 'place') parts.push('l\'a posé sur ' + (e.hidden ? 'une carte cachée (un ' + e.old + ')' : 'un ' + e.old));
+      if (e.act === 'take') parts.push('a pris ' + (e.v === E.STAR ? 'l\'Étoile' : 'le ' + e.v) + ' de la défausse');
+      else if (e.act === 'draw') parts.push('a pioché ' + un(e.v));
+      else if (e.act === 'place') parts.push('l\'a posé sur ' + (e.hidden ? 'une carte cachée (' + un(e.old) + ')' : un(e.old)));
       else if (e.act === 'discard') parts.push('l\'a défaussé');
-      else if (e.act === 'flip') parts.push('a retourné un ' + e.v);
-      else if (e.act === 'columns') parts.push('a retiré une colonne de ' + e.vals.join(' et '));
+      else if (e.act === 'flip') parts.push('a retourné ' + un(e.v));
+      else if (e.act === 'columns') parts.push('a retiré une colonne de ' + e.vals.map(lab).join(' et '));
       else if (e.act === 'finish') parts.push('n\'a plus de carte cachée : dernier tour !');
     });
     return who + ' ' + parts.join(', ') + '.';
@@ -209,11 +214,13 @@
   }
 
   /* ---------- Actions de l'utilisateur ---------- */
+  function canLook(p) { var R = G.R; return !!R.ext && R.look[p] > 0 && (R.phase === 'draw' || (R.phase === 'init' && E.upCount(R, p) >= 2)); }
   function humanTurn() { var R = G.R; return R.phase !== 'init' && R.phase !== 'over' && isHuman(R.turn) && (G.mode !== 'online' || R.turn === ME()); }
   function mineP(p) { return G.mode === 'online' ? p === ME() : p === G.view; }   // cette grille est-elle la mienne sur cet appareil ?
   function onCell(p, i) {
     var R = G.R;
     if (R.phase === 'over') return;
+    if (isHuman(p) && mineP(p) && canLook(p)) { jouer({ t: 'look', p: p, i: i }); return; }
     if (R.phase === 'init') {
       if (!isHuman(p) || !mineP(p)) return;
       jouer({ t: 'init', p: p, i: i });
@@ -240,6 +247,7 @@
   /* ---------- Dessin ---------- */
   function canFnFor(v) {
     var R = G.R;
+    if (isHuman(v) && mineP(v) && canLook(v)) return function (c) { return !c.up && !c.gone && !c.k; };
     if (R.phase === 'init') {
       if (!isHuman(v) || !mineP(v)) return null;
       if (E.upCount(R, v) >= 2) return null;
@@ -252,6 +260,7 @@
   }
   function instruction(v) {
     var R = G.R, out = { t: '', alert: false };
+    if (R.phase !== 'over' && isHuman(v) && canLook(v)) { out.t = 'Tu as retourné un 13 : touche une de tes cartes cachées pour la regarder'; out.alert = true; return out; }
     if (R.phase === 'init') {
       if (isHuman(v) && E.upCount(R, v) < 2) { out.t = 'Retourne 2 cartes (' + E.upCount(R, v) + '/2)'; out.alert = true; }
       else out.t = G.mode === 'online' ? 'En attente des autres joueurs…' : 'On y va…';
@@ -400,6 +409,7 @@
   });
   $('segBots').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (b) { P.bots = +b.getAttribute('data-b'); renderHome(); } });
   $('segLevel').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (b) { P.level = +b.getAttribute('data-l'); renderHome(); } });
+  $('segExt').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (b) { P.ext = +b.getAttribute('data-x'); renderHome(); } });
   $('n1').addEventListener('input', function () { P.n1 = this.value; save(PKEY, P); });
   $('btnNew').addEventListener('click', function () { P.n1 = $('n1').value; save(PKEY, P); newGame(); });
   $('btnResume').addEventListener('click', function () { show('game'); step(); });
@@ -518,7 +528,7 @@
     var nm = (P.n1 || '').trim() || 'Joueur 1', seats = [{ name: nm, bot: 0 }, { name: '…', bot: 0, wait: 1 }], i;
     for (i = 0; i < P.bots; i++) seats.push({ name: BOTS[i], bot: P.level });
     var z = seats.map(function () { return 0; });
-    var g = { mode: 'online', seats: seats, n: seats.length, totals: z, rounds: [], R: null, nextStarter: -1, view: 0, roundNo: 0, over: false, note: '', online: { uids: [EL.uid(), null], joined: false } };
+    var g = { mode: 'online', ext: P.ext ? 1 : 0, seats: seats, n: seats.length, totals: z, rounds: [], R: null, nextStarter: -1, view: 0, roundNo: 0, over: false, note: '', online: { uids: [EL.uid(), null], joined: false } };
     EL.creer('skyjo', g, nm + ' · en attente').then(function (r) {
       G = g; onlineStart(r.id, 0, r.version); show('game'); onlineShow();
     }).catch(olError);

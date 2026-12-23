@@ -1,6 +1,6 @@
 /* Service worker : met l'application en cache pour jouer hors ligne. */
-var CACHE = 'skyjo-v6';
-var FILES = ['./', './index.html', './engine.js?v=5', './en-ligne.js?v=5', './app.js?v=5', './manifest.webmanifest',
+var CACHE = 'skyjo-v7';
+var FILES = ['./', './index.html', './engine.js?v=7', './en-ligne.js?v=7', './app.js?v=7', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
@@ -8,7 +8,7 @@ self.addEventListener('install', function (e) {
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+    return Promise.all(keys.filter(function (k) { return k.indexOf('skyjo-v') === 0 && k !== CACHE; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 self.addEventListener('fetch', function (e) {

@@ -70,3 +70,11 @@ Après validation réelle (2 parties jouées sur appareils), suppression de « o
 - Couleurs : bloc `:root` de `index.html` (`--sky1`, `--sun`, `--panel`…).
 - Les couleurs de valeur des cartes (`--neg`, `--zero`, `--low`, `--mid`, `--high`) sont conservées : elles portent un sens.
 - Vérifié par captures navigateur (390×844, mode sombre) : aucune erreur de script. Rendu réel sur iPhone / iPad Pro à valider par l'auteur.
+
+## 2026-12-23 — 7 : extension et correction du cache
+
+1. Extension en option dans l'accueil (solo et en ligne) : −4, dix 13, trois Étoiles. Règles et choix fait sur le 13 : voir `README.md`.
+2. Cause : tous les jeux partagent la même adresse GitHub Pages, donc le même espace de caches. À l'activation, `sw.js` effaçait tous les caches sauf le sien, y compris ceux des autres applications, qui ne s'ouvraient alors plus hors ligne.
+3. `sw.js` n'efface plus que les caches dont le nom commence par `skyjo-v`.
+4. `APP_VERSION` 7, cache `skyjo-v7`, scripts `?v=7`.
+5. Tests : moteur 16 (dont 4 sur l'extension), parcours solo avec extension, en ligne 52 vérifications.

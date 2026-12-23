@@ -66,6 +66,8 @@ input.txt{width:100%;padding:11px 12px;border-radius:12px;border:1px solid rgba(
 .card.low{background:var(--low);color:#062a12}
 .card.mid{background:var(--mid);color:#12081F}
 .card.high{background:var(--high);color:#fff}
+.card.star{background:linear-gradient(135deg,#FFE27A,#FF7AC4);color:#12081F}
+.card.vue{opacity:.55;border-style:dashed}
 .card.back{background:repeating-linear-gradient(45deg,#3A2260 0 7px,#4B2A7A 7px 14px);border-color:#D3C2F0}
 .card.gone{background:transparent;border:2px dashed rgba(255,255,255,.18);box-shadow:none}
 .card.can{outline:3px solid var(--sun);outline-offset:2px;cursor:pointer}
@@ -173,6 +175,10 @@ h1,h2,h3{font-family:"Arial Rounded MT Bold","Avenir Next",sans-serif;letter-spa
       <h3>Niveau des ordinateurs</h3>
       <div class="seg" id="segLevel"><button data-l="1">Débutant</button><button data-l="2" class="on">Normal</button><button data-l="3">Fort</button></div>
     </div>
+    <div class="panel">
+      <h3>Extension : cartes 13, −4 et Étoile</h3>
+      <div class="seg" id="segExt"><button data-x="0" class="on">Sans</button><button data-x="1">Avec</button></div>
+    </div>
     <div class="panel" id="optNames">
       <h3>Ton prénom</h3>
       <input class="txt" id="n1" maxlength="14" autocomplete="off" aria-label="Nom du joueur 1">
@@ -263,6 +269,8 @@ h1,h2,h3{font-family:"Arial Rounded MT Bold","Avenir Next",sans-serif;letter-spa
   <ul><li><b>Prendre la défausse</b> : tu prends la carte du dessus et tu dois la poser sur une carte de ta grille (visible ou cachée). La carte remplacée va sur la défausse.</li>
   <li><b>Ou piocher</b> : tu peux poser la carte sur ta grille comme ci-dessus, ou la défausser et retourner une carte cachée.</li></ul>
   <h4>Colonnes</h4><p>Dès que trois cartes visibles d'une même colonne sont identiques, la colonne est défaussée.</p>
+  <h4>Extension (facultative)</h4>
+  <ul><li><b>13</b> (dix cartes) : quand tu en retournes un dans ta grille, tu peux regarder une de tes cartes cachées. Elle t'apparaît en transparence.</li><li><b>−4</b> (une seule carte).</li><li><b>★ Étoile</b> (trois cartes) : remplace n'importe quelle valeur pour compléter une colonne, mais coûte 20 points si elle reste.</li></ul>
   <h4>Fin de manche</h4><p>Quand un joueur n'a plus de carte cachée, tous les autres jouent un dernier tour. Chacun compte ses cartes. Celui qui a fini sans avoir le score strictement le plus bas voit son score <b>doublé</b> (sauf s'il est nul ou négatif).</p>
   <button class="btn sun" data-close style="max-width:none">Compris</button>
 </div></dialog>
@@ -280,8 +288,8 @@ h1,h2,h3{font-family:"Arial Rounded MT Bold","Avenir Next",sans-serif;letter-spa
   <button class="btn sun" data-close style="max-width:none">Retour à la partie</button>
 </div></dialog>
 
-<script src="engine.js?v=5"></script>
-<script src="en-ligne.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="engine.js?v=7"></script>
+<script src="en-ligne.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

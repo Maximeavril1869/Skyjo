@@ -13,6 +13,15 @@ Skyjo en application web (PWA) pour iPad : 2 à 8 joueurs, avec ordinateur à tr
 
 150 cartes (−2 ×5, −1 ×10, 0 ×15, 1 à 12 ×10), 12 cartes par joueur en 4 colonnes de 3. Trois cartes identiques visibles dans une colonne : la colonne est retirée. La manche s'arrête quand un joueur n'a plus de carte cachée (les autres jouent un dernier tour) ; qui a fini sans avoir le score strictement le plus bas voit son score doublé s'il est positif. La partie s'arrête quand un total atteint 100 : le plus bas gagne.
 
+## Extension (option de l'accueil)
+
+Quand elle est activée, 14 cartes s'ajoutent (164 au total) : une carte −4, dix cartes 13 et trois Étoiles ★.
+
+- **Étoile** : vaut 0 et remplace n'importe quelle valeur pour compléter une colonne de trois cartes identiques.
+- **13** : la retourner donne le droit de regarder en secret une de ses propres cartes cachées. La carte regardée reste cachée pour les autres et s'affiche en transparence chez toi.
+
+Choix fait ici : le 13 donne ce droit quand on le **retourne** dans sa grille (y compris au début de la manche), pas quand on l'y pose depuis la pioche ou la défausse.
+
 ## Installer sur l'iPad
 
 Ouvrir l'adresse GitHub Pages dans Safari, puis Partager → « Sur l'écran d'accueil ». Fonctionne ensuite hors ligne.

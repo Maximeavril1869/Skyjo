@@ -170,3 +170,36 @@ test('ordinateur : débutant < normal < fort (duels à deux joueurs, plus de poi
   assert.ok(r23.wb > 0.54, 'le fort bat le normal');
   assert.ok(r23.a - r23.b > 1.5, 'le fort marque nettement moins de points');
 });
+
+/* ---------- Extension ---------- */
+test('extension : 164 cartes, jamais de carte spéciale sans elle', () => {
+  assert.strictEqual(E.makeDeck(true).length, 164);
+  assert.strictEqual(E.makeDeck(true).filter(v => v === E.STAR).length, 3);
+  assert.ok(!E.makeDeck().some(v => v === 13 || v === -4 || v === E.STAR));
+});
+test('extension : une Étoile complète une colonne, sinon elle vaut 20', () => {
+  const R = E.newRound(2, seeded(3), true);
+  [5, 5, 9].forEach((v, i) => { R.grids[0][i] = { v, up: i < 2, gone: false }; });
+  for (let i = 3; i < 12; i++) R.grids[0][i] = { v: 1 + i % 3, up: false, gone: false };
+  R.turn = 0; R.phase = 'draw'; R.discard.push(E.STAR);
+  assert.ok(E.takeDiscard(R)); assert.ok(E.place(R, 2));
+  assert.ok([0, 1, 2].every(i => R.grids[0][i].gone));
+  R.grids[0][3] = { v: E.STAR, up: true, gone: false };
+  assert.ok(E.visibleSum(R, 0) === 20);
+});
+test('extension : un 13 retourné permet de regarder une seule carte cachée', () => {
+  const R = E.newRound(2, seeded(4), true);
+  R.grids[0][0].v = 13;
+  assert.ok(!E.peek(R, 0, 5)); assert.ok(E.initFlip(R, 0, 0)); assert.ok(E.peek(R, 0, 5));
+  assert.strictEqual(R.grids[0][5].up, false); assert.strictEqual(R.grids[0][5].k, 1); assert.ok(!E.peek(R, 0, 6));
+});
+test('extension : parties complètes entre ordinateurs, 164 cartes conservées', () => {
+  for (let s = 0; s < 60; s++) {
+    const n = 2 + s % 7, rng = seeded(100 + s), R = E.newRound(n, rng, true); let k = 0;
+    for (let p = 0; p < n; p++) E.aiInit(1 + s % 3, R, p, rng).forEach(i => E.initFlip(R, p, i));
+    E.startRound(R, -1, rng);
+    while (R.phase !== 'over') { assert.ok(E.aiTurn(1 + (R.turn + s) % 3, R, rng)); assert.ok(++k < 3000); }
+    assert.strictEqual(R.deck.length + R.discard.length + R.grids.flat().filter(c => !c.gone).length, 164);
+    assert.ok(R.scores.every(Number.isFinite));
+  }
+});

@@ -20,9 +20,12 @@
   var COUNTS = {};
   (function () { var v; COUNTS[-2] = 5; COUNTS[-1] = 10; COUNTS[0] = 15; for (v = 1; v <= 12; v++) COUNTS[v] = 10; })();
 
+  /* Extension (facultative) : dix 13, un −4 et trois Étoiles. STAR vaut 20 points et remplace n'importe quelle valeur dans une colonne. */
+  var STAR = 20, XCOUNTS = { '-4': 1, 13: 10, 20: 3 };
   function rngOf(r) { return r || Math.random; }
-  function makeDeck() {
+  function makeDeck(ext) {
     var d = [], v, k;
+    if (ext) for (v in XCOUNTS) for (k = 0; k < XCOUNTS[v]; k++) d.push(+v);
     for (v = VMIN; v <= VMAX; v++) for (k = 0; k < COUNTS[v]; k++) d.push(v);
     return d;
   }
@@ -37,8 +40,8 @@
   function colCells(c) { return [3 * c, 3 * c + 1, 3 * c + 2]; }
 
   /* ---------- Manche ---------- */
-  function newRound(n, rng) {
-    var deck = shuffle(makeDeck(), rng), grids = [], p, i, seen = [];
+  function newRound(n, rng, ext) {
+    var deck = shuffle(makeDeck(ext), rng), grids = [], p, i, seen = [];
     for (i = 0; i < VMAX - VMIN + 1; i++) seen.push(0);
     for (p = 0; p < n; p++) {
       var g = [];
@@ -46,11 +49,24 @@
       grids.push(g);
     }
     var top = deck.pop();
-    seen[top - VMIN]++;
-    return { n: n, grids: grids, deck: deck, discard: [top], turn: -1, phase: 'init', hand: null, src: null,
+    var R = { n: n, grids: grids, deck: deck, discard: [top], turn: -1, phase: 'init', hand: null, src: null,
              endedBy: -1, remaining: 0, seen: seen, starter: -1, scores: null, doubled: false, events: [], prevEvents: [] };
+    if (ext) { R.ext = true; R.xs = { '-4': 0, 13: 0, 20: 0 }; R.look = grids.map(function () { return 0; }); }
+    see(R, top);
+    return R;
   }
-  function see(R, v) { R.seen[v - VMIN]++; }
+  function see(R, v) { if (v < VMIN || v > VMAX) R.xs[v]++; else R.seen[v - VMIN]++; }
+  /* Un 13 retourné dans sa grille donne le droit de regarder une de ses cartes cachées (elle reste cachée pour les autres). */
+  function grant(R, p, v) { if (R.ext && v === 13 && downIdx(R, p).some(function (i) { return !R.grids[p][i].k; })) R.look[p]++; }
+  function peek(R, p, idx) {
+    var c = R.grids[p][idx];
+    if (!R.ext || !R.look[p] || R.phase === 'over' || !c || c.up || c.gone || c.k) return false;
+    c.k = 1; R.look[p]--; return true;
+  }
+  function sameColumn(a) {      // trois cartes identiques, Étoiles comprises
+    var n = a.filter(function (v) { return v !== STAR; });
+    return n.every(function (v) { return v === n[0]; });
+  }
 
   function downIdx(R, p) {
     var res = [];
@@ -66,7 +82,7 @@
   function initFlip(R, p, idx) {
     var c = R.grids[p][idx];
     if (R.phase !== 'init' || !c || c.up || c.gone || upCount(R, p) >= 2) return false;
-    c.up = true; see(R, c.v);
+    c.up = true; see(R, c.v); grant(R, p, c.v);
     return true;
   }
   function initDone(R) {
@@ -113,9 +129,9 @@
     var removed = [], c;
     for (c = 0; c < COLS; c++) {
       var cells = colCells(c).map(function (i) { return R.grids[p][i]; });
-      if (cells.every(function (x) { return !x.gone && x.up && x.v === cells[0].v })) {
+      if (cells.every(function (x) { return !x.gone && x.up; }) && sameColumn(cells.map(function (x) { return x.v; }))) {
         cells.forEach(function (x) { R.discard.push(x.v); x.gone = true; });
-        removed.push(cells[0].v);
+        removed.push(cells.map(function (x) { return x.v; }).filter(function (v) { return v !== STAR; })[0] || (cells.some(function (x) { return x.v === 0; }) ? 0 : STAR));
       }
     }
     return removed;
@@ -135,7 +151,7 @@
     var old = c.v, wasUp = c.up;
     if (!wasUp) see(R, old);
     R.discard.push(old);
-    c.v = R.hand; c.up = true;
+    c.v = R.hand; c.up = true; c.k = 0;
     R.events.push({ p: R.turn, act: 'place', v: R.hand, old: old, idx: idx, hidden: !wasUp });
     R.hand = null;
     endAction(R);
@@ -151,7 +167,7 @@
   function flip(R, idx) {
     var c = R.grids[R.turn][idx];
     if (R.phase !== 'flip' || !c || c.up || c.gone) return false;
-    c.up = true; see(R, c.v);
+    c.up = true; see(R, c.v); grant(R, R.turn, c.v);
     R.events.push({ p: R.turn, act: 'flip', v: c.v, idx: idx });
     endAction(R);
     return true;
@@ -179,14 +195,13 @@
 
   /* ================= Ordinateur ================= */
   function unseen(R) {
-    var total = 0, sum = 0, left = [], v;
-    for (v = VMIN; v <= VMAX; v++) {
-      var l = Math.max(0, COUNTS[v] - R.seen[v - VMIN]);
-      left.push(l); total += l; sum += l * v;
-    }
-    return { left: left, total: total, mu: total ? sum / total : 5 };
+    var total = 0, sum = 0, left = {}, vals = [], v;
+    function add(v, l) { l = Math.max(0, l); left[v] = l; vals.push(+v); total += l; sum += l * v; }
+    for (v = VMIN; v <= VMAX; v++) add(v, COUNTS[v] - R.seen[v - VMIN]);
+    if (R.ext) for (v in XCOUNTS) add(v, XCOUNTS[v] - R.xs[v]);
+    return { left: left, vals: vals, total: total, mu: total ? sum / total : 5 };
   }
-  function pOf(U, v) { return U.total ? U.left[v - VMIN] / U.total : 0; }
+  function pOf(U, v) { return U.total ? (U.left[v] || 0) / U.total : 0; }
 
   // Pour chaque case, le gain (points économisés) à y poser la carte v. `mu` : valeur attendue d'une carte cachée.
   // level >= 2 : on voit les colonnes qui se complètent ; level 3 : on prépare aussi les colonnes.
@@ -194,8 +209,8 @@
     var res = [];
     R.grids[p].forEach(function (c, i) {
       if (c.gone) return;
-      var cur = c.up ? c.v : mu, g = cur - v, others = colCells(colOf(i)).filter(function (j) { return j !== i; }).map(function (j) { return R.grids[p][j]; });
-      if (level >= 2 && others.every(function (o) { return !o.gone && o.up && o.v === v; })) g = cur + others[0].v + others[1].v;   // la colonne disparaît
+      var cur = c.up || c.k ? c.v : mu, g = cur - v, others = colCells(colOf(i)).filter(function (j) { return j !== i; }).map(function (j) { return R.grids[p][j]; });
+      if (level >= 2 && others.every(function (o) { return !o.gone && o.up; }) && sameColumn([v, others[0].v, others[1].v])) g = cur + others[0].v + others[1].v;   // la colonne disparaît
       else if (level >= 3) {
         var same = others.filter(function (o) { return o.up && o.v === v; }).length;
         if (same === 1 && v > 0) g += 1.5;                         // une colonne en préparation
@@ -239,11 +254,11 @@
     var gd = bestOf(placements(R, p, top, mu, level, U), rng).gain;
     if (level === 2) return gd >= 3 ? 'take' : 'draw';
     // niveau 3 : on compare au gain attendu d'une pioche
-    var ev = 0, v;
-    for (v = VMIN; v <= VMAX; v++) {
-      var pv = pOf(U, v); if (!pv) continue;
+    var ev = 0;
+    U.vals.forEach(function (v) {
+      var pv = pOf(U, v); if (!pv) return;
       ev += pv * Math.max(0, bestOf(placements(R, p, v, mu, level, U), rng).gain);
-    }
+    });
     if (downIdx(R, p).length === 1) {            // un coup de fin : on regarde les conséquences
       var S = visibleSum(R, p) + top - (function () { var b = bestOf(placements(R, p, top, mu, level, U), rng); var c = R.grids[p][b.idx]; return c.up ? c.v : 0; })();
       if (finishing(R, p, bestOf(placements(R, p, top, mu, level, U), rng).down ? 1 : 0)) gd -= finishAdjust(R, p, S, mu);
@@ -301,10 +316,17 @@
     return best;
   }
 
+  // L'ordinateur regarde une carte cachée dès qu'il en a le droit.
+  function aiPeek(R, p, rng) {
+    var l = downIdx(R, p).filter(function (i) { return !R.grids[p][i].k; });
+    if (R.ext && R.look[p] && l.length) peek(R, p, pickRandom(l, rng));
+  }
+
   /* Joue un tour complet de l'ordinateur ; renvoie la liste des événements du tour. */
   function aiTurn(level, R, rng) {
     var p = R.turn;
     if (R.phase !== 'draw') return null;
+    aiPeek(R, p, rng);
     if (aiSource(level, R, p, rng) === 'take') takeDiscard(R); else drawDeck(R, rng);
     var idx = aiPlace(level, R, p, rng);
     if (idx >= 0) place(R, idx);
@@ -313,7 +335,7 @@
   }
 
   var Engine = {
-    VMIN: VMIN, VMAX: VMAX, CELLS: CELLS, COLS: COLS, COUNTS: COUNTS,
+    VMIN: VMIN, VMAX: VMAX, STAR: STAR, peek: peek, CELLS: CELLS, COLS: COLS, COUNTS: COUNTS,
     makeDeck: makeDeck, shuffle: shuffle, colOf: colOf, colCells: colCells,
     newRound: newRound, downIdx: downIdx, upCount: upCount, allUp: allUp, visibleSum: visibleSum, fullSum: fullSum,
     initFlip: initFlip, initDone: initDone, startRound: startRound,

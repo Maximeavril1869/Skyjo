@@ -35,6 +35,8 @@ events/prevEvents    actions du tour en cours / du dernier tour terminé (affich
 
 Déroulement d'un tour : `takeDiscard` (puis `place` obligatoire) ou `drawDeck` (puis `place`, ou `discardDrawn` suivi de `flip`). `place`/`flip` terminent l'action : retrait des colonnes de trois cartes identiques visibles, détection de la fin de manche, passage au joueur suivant. `finishRound` retourne tout, calcule les scores et double celui de qui a fini sans être strictement le plus bas (s'il est positif).
 
+Extension (`newRound(n, rng, ext)`, option `G.ext`) : `R.ext` active, `R.look[p]` = nombre de cartes que le joueur peut encore regarder, `c.k = 1` = carte cachée connue de son propriétaire. L'Étoile est codée `STAR = 20` et compte 0. `grant` donne le droit de regarder, `peek` regarde, `sameColumn` gère les Étoiles, `aiPeek` choisit la carte regardée par un ordinateur. Sans l'option, le moteur se comporte comme avant.
+
 Ordinateur (`aiInit`, `aiTurn`) : il ne triche pas (il ne lit que les cartes visibles et le comptage `seen`).
 - niveau 1 : règles simples, un quart de coups au hasard ;
 - niveau 2 : choisit la meilleure pose selon l'espérance de gain, avec garde-fou avant de finir une manche à score élevé (`L2_FINISH_MAX`) ;
@@ -106,3 +108,7 @@ Palette « Néon » (mode sombre uniquement, iPhone et iPad Pro toujours en somb
 
 Emplacement : bloc `:root` de `index.html` (`--sky1`, `--sun`, `--panel`…).
 Polices : Avenir Next, titres Arial Rounded MT Bold (système iOS, rien n'est chargé depuis le réseau).
+
+## Cache partagé entre applications
+
+Toutes les applications du compte partagent la même origine GitHub Pages. `sw.js` ne doit donc effacer que ses propres anciens caches (préfixe `skyjo-v`), jamais ceux des autres.
