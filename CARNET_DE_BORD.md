@@ -8,6 +8,10 @@ Journal de toutes les opérations du projet, pour pouvoir le reprendre sans rien
 - **Non testé sur un vrai iPad.**
 - Pas de mode téléphone pour l'instant (voir « À faire »).
 
+## 2026-12-26 — 8 : plus de zoom au double appui
+
+- Correction : un double appui zoomait l’écran sur iPhone. `touch-action: manipulation` posé sur tous les éléments, et garde sur `touchend` (le second appui est rejoué en clic).
+
 ## À faire
 
 - **Skyjo validé sur de vrais appareils (2 parties jouées)** : déployer `en-ligne.js` dans les autres jeux, un dépôt à la fois (5 Rois, 6 qui prend, Flip 7, Le Contrat, Bataille navale — mode téléphone PeerJS remplacé —, EnqueteManoir).

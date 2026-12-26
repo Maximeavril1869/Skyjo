@@ -1,6 +1,6 @@
 /* Service worker : met l'application en cache pour jouer hors ligne. */
-var CACHE = 'skyjo-v7';
-var FILES = ['./', './index.html', './engine.js?v=7', './en-ligne.js?v=7', './app.js?v=7', './manifest.webmanifest',
+var CACHE = 'skyjo-v8';
+var FILES = ['./', './index.html', './engine.js?v=8', './en-ligne.js?v=8', './app.js?v=8', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
